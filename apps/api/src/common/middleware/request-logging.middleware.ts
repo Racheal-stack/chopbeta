@@ -1,10 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type {
-  Request,
-  Response,
-  NextFunction,
-} from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
 const logger = new Logger('HTTP');
 
@@ -23,9 +19,7 @@ export function requestLoggingMiddleware(
       requestId,
       method: request.method,
       statusCode: response.statusCode,
-      durationMs: Math.round(
-        performance.now() - startTime,
-      ),
+      durationMs: Math.round(performance.now() - startTime),
     });
   });
 

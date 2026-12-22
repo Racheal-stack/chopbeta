@@ -8,9 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 
 @Injectable()
-export class RedisService
-  implements OnModuleInit, OnApplicationShutdown
-{
+export class RedisService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(RedisService.name);
   private readonly client: Redis;
 
@@ -25,8 +23,7 @@ export class RedisService
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
 
-      retryStrategy: (times) =>
-        Math.min(times * 200, 5000),
+      retryStrategy: (times) => Math.min(times * 200, 5000),
     });
 
     this.client.on('error', () => {

@@ -1,29 +1,50 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
 
-describe('AppController (e2e)', () => {
-  let app: INestApplication<App>;
+describe('ChopBeta API (e2e)', () => {
+  const api = request('http://127.0.0.1:4000');
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+  it('GET /api/v1/health should return HTTP 200', async () => {
+    const response = await api.get('/api/v1/health').expect(200);
 
-    app = moduleFixture.createNestApplication();
-    await app.init();
+    expect(response.body).toMatchObject({
+      status: 'ok',
+      service: 'chopbeta-api',
+    });
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
+  it('should verify PostgreSQL and Redis readiness', async () => {
+    const response = await api.get('/api/v1/health/ready').expect(200);
+
+    expect(response.body).toMatchObject({
+      status: 'ok',
+      details: {
+        postgres: { status: 'up' },
+        redis: { status: 'up' },
+      },
+    });
+  });
+
+  it('should return a standardized 404 response', async () => {
+    const response = await api.get('/api/v1/nonexistent').expect(404);
+
+    expect(response.body).toMatchObject({
+      success: false,
+      statusCode: 404,
+      path: '/api/v1/nonexistent',
+    });
+  });
+
+  it('should attach a request ID', async () => {
+    await api
+      .get('/api/v1/health')
       .expect(200)
-      .expect('Hello World!');
+      .expect('x-request-id', /^[0-9a-f-]{36}$/i);
   });
 
-  afterEach(async () => {
-    await app.close();
+  it('should include security headers', async () => {
+    await api
+      .get('/api/v1/health')
+      .expect(200)
+      .expect('x-content-type-options', 'nosniff');
   });
 });

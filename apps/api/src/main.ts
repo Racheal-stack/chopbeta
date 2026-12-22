@@ -38,13 +38,13 @@ async function bootstrap() {
 
   app.use(requestLoggingMiddleware);
 
-app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalFilters(new HttpExceptionFilter());
 
-app.enableCors({
-  origin: corsOrigin,
-  credentials: true,
-  exposedHeaders: ['x-request-id'],
-});
+  app.enableCors({
+    origin: corsOrigin,
+    credentials: true,
+    exposedHeaders: ['x-request-id'],
+  });
 
   // Graceful shutdown
   app.enableShutdownHooks();
@@ -53,17 +53,12 @@ app.enableCors({
   if (config.get<string>('NODE_ENV') !== 'production') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('ChopBeta API')
-      .setDescription(
-        'Food ordering, payment and delivery platform',
-      )
+      .setDescription('Food ordering, payment and delivery platform')
       .setVersion('1.0')
       .addBearerAuth()
       .build();
 
-    const document = SwaggerModule.createDocument(
-      app,
-      swaggerConfig,
-    );
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
 
     SwaggerModule.setup('api/docs', app, document);
 

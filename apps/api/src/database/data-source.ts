@@ -20,13 +20,9 @@ export const AppDataSource = new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_DATABASE,
 
-  entities: [
-    resolve(process.cwd(), 'dist/**/*.entity.js'),
-  ],
+  entities: [resolve(process.cwd(), 'dist/**/*.entity.js')],
 
-  migrations: [
-    resolve(process.cwd(), 'dist/database/migrations/*.js'),
-  ],
+  migrations: [resolve(process.cwd(), 'dist/database/migrations/*.js')],
 
   migrationsTableName: 'migrations',
 

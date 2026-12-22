@@ -48,10 +48,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error({
         requestId,
         statusCode,
-        errorType:
-          exception instanceof Error
-            ? exception.name
-            : 'UnknownError',
+        errorType: exception instanceof Error ? exception.name : 'UnknownError',
       });
     }
 

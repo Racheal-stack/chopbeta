@@ -1,0 +1,101 @@
+name: ChopBeta CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  api-checks:
+    name: API Quality Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NODE_ENV: test
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:3000
+
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5433
+      DB_USERNAME: chopbeta
+      DB_PASSWORD: chopbeta_local_password
+      DB_DATABASE: chopbeta
+      DB_POOL_SIZE: 10
+
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6380
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+
+      - name: Install pnpm
+        run: npm install -g pnpm@11.0.9
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint backend
+        run: |
+          pnpm --filter "./apps/api" exec eslint \
+            "src/**/*.ts" "test/**/*.ts"
+
+      - name: TypeScript check
+        run: |
+          pnpm --filter "./apps/api" exec tsc --noEmit
+
+      - name: Build backend
+        run: pnpm --filter "./apps/api" build
+
+      - name: Run unit tests
+        run: |
+          pnpm --filter "./apps/api" run test:cov --runInBand
+
+      - name: Start infrastructure
+        run: docker compose up -d --wait
+
+      - name: Run database migrations
+        run: pnpm --filter "./apps/api" migration:run
+
+      - name: Run end-to-end tests
+        working-directory: apps/api
+        run: |
+          node dist/main.js > "$RUNNER_TEMP/chopbeta-api.log" 2>&1 &
+          API_PID=$!
+
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
+
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:4000/api/v1/health/ready; then
+              break
+            fi
+            sleep 2
+          done
+
+          curl -fsS http://127.0.0.1:4000/api/v1/health/ready
+
+          pnpm exec jest \
+            --config test/jest-e2e.json \
+            --runInBand
+
+      - name: Display failure logs
+        if: failure()
+        run: |
+          docker compose logs --tail=100
+          cat "$RUNNER_TEMP/chopbeta-api.log" || true
+
+      - name: Stop test infrastructure
+        if: always()
+        run: docker compose down -v

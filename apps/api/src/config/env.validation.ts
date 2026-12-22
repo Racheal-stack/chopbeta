@@ -19,10 +19,7 @@ export const envValidationSchema = Joi.object({
   DB_DATABASE: Joi.string().required(),
 
   // Connection pool
-  DB_POOL_SIZE: Joi.number()
-    .integer()
-    .min(1)
-    .default(10),
+  DB_POOL_SIZE: Joi.number().integer().min(1).default(10),
 
   // Redis
   REDIS_HOST: Joi.string().required(),

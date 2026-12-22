@@ -1,18 +1,28 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { RedisService } from './redis.service';
 
 describe('RedisService', () => {
   let service: RedisService;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [RedisService],
-    }).compile();
+  beforeEach(() => {
+    const config = new ConfigService({
+      REDIS_HOST: '127.0.0.1',
+      REDIS_PORT: 6380,
+    });
 
-    service = module.get<RedisService>(RedisService);
+    service = new RedisService(config);
+  });
+
+  afterEach(() => {
+    service.onApplicationShutdown();
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('should initialize the Redis client lazily', () => {
+    expect(service.getClient()).toBeDefined();
+    expect(service.getClient().status).toBe('wait');
   });
 });

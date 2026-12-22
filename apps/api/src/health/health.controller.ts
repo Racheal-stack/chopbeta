@@ -7,10 +7,7 @@ import {
   TypeOrmHealthIndicator,
 } from '@nestjs/terminus';
 
-import {
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { RedisService } from '../redis/redis.service';
 
@@ -40,9 +37,10 @@ export class HealthController {
   @ApiOperation({ summary: 'Application readiness check' })
   readiness() {
     return this.health.check([
-      () => this.database.pingCheck('postgres', {
-        timeout: 3000,
-      }),
+      () =>
+        this.database.pingCheck('postgres', {
+          timeout: 3000,
+        }),
 
       async () => {
         const check = this.indicator.check('redis');
@@ -50,9 +48,7 @@ export class HealthController {
         try {
           const response = await this.redis.ping();
 
-          return response === 'PONG'
-            ? check.up()
-            : check.down();
+          return response === 'PONG' ? check.up() : check.down();
         } catch {
           return check.down();
         }
